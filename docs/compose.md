@@ -48,7 +48,7 @@ docker compose -f docker-compose.mock.yml down -v
 
 ## Security
 
-Both services run as a non-root user, matching the production `Dockerfile`. Do not run the mock stack in production.
+Both services run as a non-root user, matching the production `Dockerfile`. Their root filesystems are read-only (`read_only: true`); only the `mock-data` volume mounted at `/app/data` is writable, and all Linux capabilities are dropped (`cap_drop: [ALL]`). A small `tmpfs` mount provides ephemeral scratch space. Do not run the mock stack in production.
 
 ## Common Commands
 

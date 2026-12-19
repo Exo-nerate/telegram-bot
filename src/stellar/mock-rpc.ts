@@ -761,6 +761,7 @@ const FAILURE_KINDS: readonly MockFailureKind[] = [
 
 export interface MockCliOptions {
   port: number;
+  host?: string;
   getEvents?: MockFailure;
   getHealth?: MockFailure;
   malformed: boolean;
@@ -821,10 +822,20 @@ export function parseMockCli(argv: readonly string[]): MockCliResult {
         ? "error"
         : undefined;
 
+  const hostRaw = argValue("host");
+  const host = hostRaw === undefined ? undefined : hostRaw.trim();
+  if (host !== undefined && host.length === 0) {
+    return { ok: false, error: "--host requires a non-empty value" };
+  }
+  if (host !== undefined && host.length > 253) {
+    return { ok: false, error: "--host value is too long" };
+  }
+
   return {
     ok: true,
     options: {
       port,
+      ...(host !== undefined ? { host } : {}),
       ...(events.kind ? { getEvents: { kind: events.kind } } : {}),
       ...(events.kind === undefined && shorthand
         ? { getEvents: { kind: shorthand } }
@@ -841,7 +852,7 @@ async function main(): Promise<void> {
     console.error(`[mock-rpc] ${parsed.error}`);
     process.exit(2);
   }
-  const { port, malformed, ...failures } = parsed.options;
+  const { port, host, malformed, ...failures } = parsed.options;
 
   const scenario = defaultMockScenario();
   if (malformed) {
@@ -849,7 +860,8 @@ async function main(): Promise<void> {
     console.log("[mock-rpc] appending one malformed event (decoder must skip it, not crash)");
   }
 
-  const mock = await startMockRpc({ port, scenario, failures });
+  const resolvedHost = host ?? process.env.MOCK_RPC_HOST?.trim() ?? DEFAULT_HOST;
+  const mock = await startMockRpc({ port, host: resolvedHost, scenario, failures });
 
   console.log(`[mock-rpc] ready — point a client at it with: npm run scan -- --mock`);
   console.log("[mock-rpc] press Ctrl+C to stop");

@@ -14,9 +14,17 @@ services:
     environment:
       MIMIR_PROFILE: mock
       NODE_ENV: development
-    command: ["npm", "run", "mock:rpc"]
+      MOCK_RPC_HOST: "0.0.0.0"
+      NPM_CONFIG_CACHE: /tmp/npm-cache
+      TMPDIR: /tmp
+    command: ["npm", "run", "mock:rpc", "--", "--port", "8000"]
     ports:
       - "8000:8000"
+    read_only: true
+    cap_drop:
+      - ALL
+    tmpfs:
+      - /tmp
     volumes:
       - mock-data:/app/data
     restart: unless-stopped
@@ -38,10 +46,17 @@ services:
       STELLAR_RPC_URL: http://mock-rpc:8000
       TELEGRAM_MODE: fake
       DRI_RUN: "true"
+      NPM_CONFIG_CACHE: /tmp/npm-cache
+      TMPDIR: /tmp
     command: ["npm", "run", "mock:poll"]
     depends_on:
       mock-rpc:
         condition: service_healthy
+    read_only: true
+    cap_drop:
+      - ALL
+    tmpfs:
+      - /tmp
     volumes:
       - mock-data:/app/data
     restart: unless-stopped
