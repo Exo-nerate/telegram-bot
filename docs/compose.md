@@ -55,7 +55,7 @@ Override any of these by exporting them in your shell or via an `.env` file befo
 
 ## Data Persistence
 
-Bot state is stored in the `mock-data` named volume, mounted at `/app/data`. This means data survives `container restarts and `docker compose down`.
+Bot state is stored in the `mock-data` named volume, mounted at `/app/data`. This is the only writable mount: both service root filesystems are read-only, and no source tree or host path is mounted into the containers. Data survives container restarts and `docker compose down`.
 
 To reset state completely:
 
@@ -66,7 +66,13 @@ docker compose -f docker-compose.mock.yml down -v
 
 ## Security
 
-Both services run as a non-root user, matching the production `Dockerfile`. Do not run the mock stack in production.
+Both services run as a non-root user, matching the production `Dockerfile`, and are hardened in `docker-compose.mock.yml`:
+
+- `read_only: true` — the container root filesystem is read-only. Only the `mock-data` named volume at `/app/data` is mounted writable, so the mock RPC and bot can write cursor, status, and audit state.
+- `cap_drop: [ALL]` — all Linux capabilities are dropped; the services bind unprivileged ports and need none.
+- `security_opt: ["no-new-privileges:true"]` — processes cannot gain new privileges through setuid or setgid binaries.
+
+Do not run the mock stack in production.
 
 ## Common Commands
 
